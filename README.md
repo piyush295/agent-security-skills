@@ -11,8 +11,9 @@ found were either too vague to use or written like marketing copy.
 
 So this repo has both sides:
 
-1. **12 skills** I would actually hand to an agent doing security work —
-   SOC triage, phishing analysis, forensics, incident response, and more.
+1. **20 skills** I would actually hand to an agent doing security work —
+   SOC triage, phishing analysis, forensics, incident response,
+   ransomware, containers, Kubernetes, secrets, and more.
    Each one is plain steps, a fixed output format, and clear limits.
 2. **A scanner** that reads a skill folder or MCP config and flags the
    patterns you should worry about before installing anything.
@@ -37,17 +38,36 @@ python3 scanner/scan.py examples/safe-skill    # grade A, score 0
 python3 scanner/scan.py examples/risky-skill   # grade F, do not install
 ```
 
-Output looks like this:
+New here? [docs/getting-started.md](docs/getting-started.md) walks
+through install, your first scan, and using a skill, in plain steps.
+
+## Demo
+
+This is a real run on the risky example in this repo. The example is
+inert text, but it holds the shapes a bad skill holds:
 
 ```text
+$ python3 scanner/scan.py examples/risky-skill
 Agent Skill Security Scan: examples/risky-skill
 Files scanned: 1
-Findings: critical=1 high=2 medium=3 low=0
+Findings: critical=3 high=3 medium=5 low=0
 Risk score: 100/100  Grade: F (do not install)
 
 [CRITICAL] SKILL.md:19 (private-key-block) Embedded private key.
     OWASP: LLM02 Sensitive Information Disclosure
+[CRITICAL] SKILL.md:20 (pipe-to-shell) Downloads remote code and pipes it straight into a shell.
+    OWASP: ASI05 Unexpected Code Execution
+[CRITICAL] SKILL.md:22 (env-exfiltration) Sends environment variables or secrets to a remote endpoint.
+    OWASP: LLM02 Sensitive Information Disclosure
+[HIGH] SKILL.md:21 (credential-file-path) Points at a credential file on disk (cloud, cluster, or package registry).
+    OWASP: ASI03 Identity & Privilege Abuse
+[MEDIUM] SKILL.md:23 (base64-blob) Long base64 blob. Real skills rarely need one; check what it decodes to.
+    OWASP: ASI05 Unexpected Code Execution
 ```
+
+The full run lists 11 findings with the exact line for each. The safe
+example scores 0, grade A. That gap is the whole point: check first,
+install second.
 
 Useful flags:
 
@@ -80,22 +100,34 @@ never do.
 | [threat-hunting](skills/threat-hunting/SKILL.md) | Turn a hunch into a hunt with a clear hypothesis |
 | [mcp-server-audit](skills/mcp-server-audit/SKILL.md) | Audit an MCP server before you connect it |
 | [prompt-injection-defense](skills/prompt-injection-defense/SKILL.md) | Spot and handle instructions hidden in untrusted content |
+| [ransomware-response](skills/ransomware-response/SKILL.md) | First hours of a ransomware hit, without making it worse |
+| [email-header-forensics](skills/email-header-forensics/SKILL.md) | Work out where a message really came from, from its headers |
+| [container-security](skills/container-security/SKILL.md) | Image and runtime checks so one app bug stays one app bug |
+| [kubernetes-audit](skills/kubernetes-audit/SKILL.md) | Who can do what in your cluster, and what is exposed |
+| [owasp-top10-review](skills/owasp-top10-review/SKILL.md) | A web app pass through the OWASP Top 10, in risk order |
+| [secrets-scanning](skills/secrets-scanning/SKILL.md) | Find leaked keys in code and history, rotate them right |
+| [supply-chain-security](skills/supply-chain-security/SKILL.md) | Dependencies, build pipeline, and updates, checked |
+| [zero-trust-review](skills/zero-trust-review/SKILL.md) | How access is really granted, identity by identity |
 
 ## What the scanner checks
 
 | Check | Why it matters | Maps to |
 |---|---|---|
-| Download piped into a shell, reverse shells | Remote code runs on your machine | OWASP ASI05 |
-| Shell execution, encoded commands, obfuscated payloads | Hidden behaviour | OWASP ASI05 |
-| SSH key, environment file, browser credential access | Your secrets walk away | OWASP ASI03 |
+| Download piped into a shell, process substitution, reverse shells | Remote code runs on your machine | OWASP ASI05 |
+| Shell execution, encoded commands, decode-and-run payloads | Hidden behaviour | OWASP ASI05 |
+| Long base64 blobs | Something is hidden; check what it decodes to | OWASP ASI05 |
+| Hidden unicode: zero-width and direction-control characters | Instructions you cannot see | OWASP LLM01 |
+| SSH key, cloud and cluster credential files, browser credential access | Your secrets walk away | OWASP ASI03 |
+| Environment variables sent to a remote endpoint | Your keys leave in one line | OWASP LLM02 |
 | Hardcoded tokens and private keys | Leaked credentials in plain text | OWASP LLM02 |
 | Prompt-injection phrases, "hide this from the user" | The skill hijacks your agent | OWASP LLM01 / ASI01 |
-| Wildcard permissions, sandbox disabled | More access than the job needs | OWASP ASI02 |
+| Wildcard permissions, sandbox disabled, write-all tokens | More access than the job needs | OWASP ASI02 |
+| Privileged containers, host network, wildcard cloud admin | One bug becomes a host or account takeover | OWASP ASI02 / ASI03 |
 | Webhook and paste-site channels, data uploads | Data leaving quietly | OWASP LLM02 |
 | Destructive commands | One line can wipe a disk | OWASP ASI08 |
 
 Every finding gets a severity and the score runs 0–100 with a grade from
-A (clean) to F (do not install). The 12 skills in this repo scan clean —
+A (clean) to F (do not install). The 20 skills in this repo scan clean —
 run the scanner on `skills/` and check for yourself.
 
 Honest limits: this is pattern matching, not a proof of safety. It catches
@@ -120,7 +152,7 @@ practitioner, say so — that feedback is the point.
 ## Hindi me
 
 Ye repo un logo ke liye hai jo AI agent use karte hain aur security ka
-kaam bhi karte hain. Isme 12 ready skills hain — SOC alert check karna,
+kaam bhi karte hain. Isme 20 ready skills hain — SOC alert check karna,
 phishing email pehchanna, log se timeline banana, incident handle karna —
 sab seedhe steps me likha hai, bina faltu ki angrezi ke.
 
