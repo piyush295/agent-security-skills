@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run scanner tests
+        run: python3 -m unittest discover -s scanner/tests -v
+      - name: Our own skills must scan clean
+        run: python3 scanner/scan.py skills --fail-on low
+      - name: Safe example must scan clean
+        run: python3 scanner/scan.py examples/safe-skill --fail-on low
