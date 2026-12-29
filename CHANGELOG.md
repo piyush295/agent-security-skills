@@ -16,3 +16,4 @@ First release.
   for CI. Standard library only, no network calls.
 - Safe and risky examples so you can see both ends of the grade scale.
 - Tests for the scanner, run in CI on every push.
+
